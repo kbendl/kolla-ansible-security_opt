@@ -41,7 +41,7 @@
       lineinfile:
         path: "{{ upper_constraints_file }}"
         regexp: '^bcrypt==='
-        line: 'bcrypt===4.3.0'
+        line: 'bcrypt<=5.0.0'
         state: present
       when: zuul.branch == 'master'
 
