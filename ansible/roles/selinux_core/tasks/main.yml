@@ -1,0 +1,27 @@
+---
+- name: Ensure SELinux python dependencies are installed for EL9
+  ansible.builtin.dnf:
+    name:
+      - policycoreutils-python-utils
+      - checkpolicy
+    state: present
+
+- name: Enforce SELinux State Globally
+  ansible.posix.selinux:
+    policy: targeted
+    state: enforcing
+
+- name: Ensure Kolla SELinux profile build directory exists
+  ansible.builtin.file:
+    path: "{{ kolla_selinux_profile_build_dir }}"
+    state: directory
+    mode: '0750'
+    owner: root
+    group: root
+
+- name: Process policies for all enabled services
+  ansible.builtin.include_tasks: compile_service.yml
+  loop: "{{ selinux_services }}"
+  loop_control:
+    loop_var: current_service
+  when: vars['enable_' + current_service] | default(false) | bool

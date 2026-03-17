@@ -1,0 +1,10 @@
+---
+- name: Apply SELinux policy
+  hosts: baremetal
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Configure SELinux policy for enabled services
+      ansible.builtin.include_role:
+        name: selinux_core
+      when: enable_selinux_custom_policies | default(false) | bool

@@ -1,0 +1,27 @@
+module kolla_{{ policy.key }} 1.0;
+
+# ==========================================================
+# Kolla Custom SELinux Profile: {{ policy.key }}
+# Description: {{ policy.value.description }}
+# ==========================================================
+
+require {
+{% for req in policy.value.requires %}
+    {{ req }}
+{% endfor %}
+}
+
+# ----------------------------------------------------------
+# Domain Definition & Transition
+# ----------------------------------------------------------
+type {{ policy.value.domain }}, domain;
+type {{ policy.value.exec_type }}, exec_type, file_type;
+
+domain_auto_trans(container_runtime_t, {{ policy.value.exec_type }}, {{ policy.value.domain }})
+
+# ----------------------------------------------------------
+# Allow Rules
+# ----------------------------------------------------------
+{% for rule in policy.value.allow_rules %}
+{{ rule }}
+{% endfor %}

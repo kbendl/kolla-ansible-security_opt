@@ -1,0 +1,16 @@
+---
+selinux_policies_keystone:
+  keystone:
+    enabled: "{{ enable_keystone | default(true) | bool }}"
+    group: "{{ keystone_group | default('keystone') }}"
+    description: "Dedicated SELinux domain for Keystone Identity API"
+    domain: "kolla_keystone_t"
+    exec_type: "kolla_keystone_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type port_t;"
+      - "type node_t;"
+      - "class tcp_socket { name_bind name_connect node_bind };"
+    allow_rules:
+      - "allow kolla_keystone_t port_t:tcp_socket { name_bind name_connect };"
+      - "allow kolla_keystone_t node_t:tcp_socket node_bind;"

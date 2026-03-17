@@ -1,0 +1,36 @@
+---
+selinux_policies_nova:
+  nova_api:
+    enabled: "{{ enable_nova | default(true) | bool }}"
+    group: "{{ nova_api_group | default('nova-api') }}"
+    description: "Dedicated SELinux domain for Nova API"
+    domain: "kolla_nova_api_t"
+    exec_type: "kolla_nova_api_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type port_t;"
+      - "class tcp_socket { name_bind name_connect };"
+    allow_rules:
+      - "allow kolla_nova_api_t port_t:tcp_socket { name_bind name_connect };"
+
+  nova_compute:
+    enabled: "{{ enable_nova_compute | default(true) | bool }}"
+    group: "{{ nova_compute_group | default('compute') }}"
+    description: "Dedicated SELinux domain for Nova Compute"
+    domain: "kolla_nova_compute_t"
+    exec_type: "kolla_nova_compute_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type sysfs_t;"
+      - "type kvm_device_t;"
+      - "type tun_tap_device_t;"
+      - "class capability { net_admin sys_admin mknod };"
+      - "class file { read open getattr };"
+      - "class chr_file { read write open ioctl getattr };"
+      - "class netif { manage };"
+    allow_rules:
+      - "allow kolla_nova_compute_t self:capability { net_admin sys_admin mknod };"
+      - "allow kolla_nova_compute_t sysfs_t:file { read open getattr };"
+      - "allow kolla_nova_compute_t kvm_device_t:chr_file { read write open ioctl getattr };"
+      - "allow kolla_nova_compute_t tun_tap_device_t:chr_file { read write open ioctl getattr };"
+      - "allow kolla_nova_compute_t self:netif { manage };"

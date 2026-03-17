@@ -1,0 +1,19 @@
+---
+selinux_policies_cinder:
+  cinder_volume:
+    enabled: "{{ enable_cinder | default(true) | bool }}"
+    group: "{{ cinder_volume_group | default('cinder-volume') }}"
+    description: "Dedicated SELinux domain for Cinder Volume"
+    domain: "kolla_cinder_volume_t"
+    exec_type: "kolla_cinder_volume_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type fixed_disk_device_t;"
+      - "type lvm_control_t;"
+      - "class capability { sys_admin mknod };"
+      - "class blk_file { read write getattr open ioctl };"
+      - "class chr_file { read write getattr open ioctl };"
+    allow_rules:
+      - "allow kolla_cinder_volume_t self:capability { sys_admin mknod };"
+      - "allow kolla_cinder_volume_t fixed_disk_device_t:blk_file { read write getattr open ioctl };"
+      - "allow kolla_cinder_volume_t lvm_control_t:chr_file { read write getattr open ioctl };"

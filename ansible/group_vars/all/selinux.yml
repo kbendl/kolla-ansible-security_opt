@@ -1,0 +1,3 @@
+---
+# Enable custom per-container SELinux policy generation
+enable_selinux_custom_policies: "no"

@@ -255,6 +255,7 @@
       become: true
 
     # TODO(bbezak): Drop this workaround once kolla-ansible supports bcrypt 5.
+    # TODO:(kbendl): bcrypt pin is breaking somewhere. Testing.
     - name: Pin bcrypt to <5 in upper-constraints in CI
       lineinfile:
         path: "{{ upper_constraints_file }}"
@@ -629,7 +630,7 @@
           lineinfile:
             path: "{{ upper_constraints_file }}"
             regexp: '^bcrypt==='
-            line: 'bcrypt===4.3.0'
+            line: 'bcrypt<=5.0.0'
             state: present
           when: zuul.branch == 'master'
 

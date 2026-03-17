@@ -1,0 +1,51 @@
+---
+# Dynamically pull the policy dictionary for the current service in the loop
+- name: "Set policy facts for {{ current_service }}"
+  ansible.builtin.set_fact:
+    current_policies: "{{ vars['selinux_policies_' + current_service] | default({}) }}"
+
+- name: "Template SELinux Type Enforcement (.te) files for {{ current_service }}"
+  ansible.builtin.template:
+    src: "kolla_selinux_profile.te.j2"
+    dest: "{{ kolla_selinux_profile_build_dir }}/kolla_{{ policy.key }}.te"
+    mode: '0644'
+  loop: "{{ current_policies | dict2items }}"
+  loop_control:
+    loop_var: policy
+  when:
+    - policy.value.enabled | bool
+    - inventory_hostname in groups[policy.value.group]
+  register: template_status
+
+- name: "Compile SELinux module package (.mod) for {{ current_service }}"
+  ansible.builtin.command:
+    cmd: "checkmodule -M -m -o {{ kolla_selinux_profile_build_dir }}/kolla_{{ policy.key }}.mod {{ kolla_selinux_profile_build_dir }}/kolla_{{ policy.key }}.te"
+  loop: "{{ current_policies | dict2items }}"
+  loop_control:
+    loop_var: policy
+  when:
+    - policy.value.enabled | bool
+    - inventory_hostname in groups[policy.value.group]
+    - (template_status.results | selectattr('policy.key', 'equalto', policy.key) | map(attribute='changed') | first | default(false))
+
+- name: "Build SELinux policy package (.pp) for {{ current_service }}"
+  ansible.builtin.command:
+    cmd: "semodule_package -o {{ kolla_selinux_profile_build_dir }}/kolla_{{ policy.key }}.pp -m {{ kolla_selinux_profile_build_dir }}/kolla_{{ policy.key }}.mod"
+  loop: "{{ current_policies | dict2items }}"
+  loop_control:
+    loop_var: policy
+  when:
+    - policy.value.enabled | bool
+    - inventory_hostname in groups[policy.value.group]
+    - (template_status.results | selectattr('policy.key', 'equalto', policy.key) | map(attribute='changed') | first | default(false))
+
+- name: "Install and apply SELinux policies for {{ current_service }}"
+  ansible.builtin.command:
+    cmd: "semodule -i {{ kolla_selinux_profile_build_dir }}/kolla_{{ policy.key }}.pp"
+  loop: "{{ current_policies | dict2items }}"
+  loop_control:
+    loop_var: policy
+  when:
+    - policy.value.enabled | bool
+    - inventory_hostname in groups[policy.value.group]
+    - (template_status.results | selectattr('policy.key', 'equalto', policy.key) | map(attribute='changed') | first | default(false))

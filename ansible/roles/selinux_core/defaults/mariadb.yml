@@ -1,0 +1,19 @@
+---
+selinux_policies_mariadb:
+  mariadb:
+    enabled: "{{ enable_mariadb | default(true) | bool }}"
+    group: "{{ mariadb_group | default('mariadb') }}"
+    description: "Dedicated SELinux domain for MariaDB Database"
+    domain: "kolla_mariadb_t"
+    exec_type: "kolla_mariadb_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type port_t;"
+      - "type sysfs_t;"
+      - "class tcp_socket { name_bind name_connect };"
+      - "class process { setrlimit };"
+      - "class file { read open getattr };"
+    allow_rules:
+      - "allow kolla_mariadb_t port_t:tcp_socket { name_bind name_connect };"
+      - "allow kolla_mariadb_t self:process setrlimit;"
+      - "allow kolla_mariadb_t sysfs_t:file { read open getattr };"

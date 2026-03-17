@@ -1,0 +1,90 @@
+---
+# defaults file for selinux_core
+
+# Directory to build and store custom profiles on target nodes
+kolla_selinux_profile_build_dir: "/etc/selinux/kolla_custom_profiles"
+
+# List of services to iterate through for SELinux policy application
+selinux_services:
+  # - aodh
+  # - barbican
+  # - bifrost
+  # - cinder
+  # - designate
+  # - fluentd
+  # - glance
+  # - grafana
+  # - hacluster
+  # - heat
+  # - horizon
+  # - ironic
+  # - keystone
+  # - loadbalancer
+  # - neutron
+  # - nova
+  # - octavia
+  # - opensearch
+  # - placement
+  # - prometheus
+  # - prometheus-node-exporters
+  # - rabbitmq
+  # - selinux_core
+  # - service-images-pull
+  # - service-rabbitmq
+
+  # A list of other containers to be considered:
+  # - blazar
+  # - ceilometer
+  # - ceph-rgw
+  # - certificates
+  # - cloudkitty
+  # - collectd
+  # - common
+  # - container-engine-migration
+  # - cron
+  # - cyborg
+  # - destroy
+  # - etcd
+  # - gnocchi
+  # - haproxy-config
+  # - influxdb
+  # - iscsi
+  # - kuryr
+  # - letsencrypt
+  # - loadbalancer-config
+  # - magnum
+  # - manila
+  # - mariadb
+  # - masakari
+  # - memcached
+  # - mistral
+  # - module-load
+  # - multipathd
+  # - nova-cell
+  # - octavia-certificates
+  # - opensearch
+  # - openvswitch
+  # - ovn-controller
+  # - ovn-db
+  # - ovs-dpdk
+  # - prechecks
+  # - proxysql-config
+  # - prune-images
+  # - service-cert-copy
+  # - service-check
+  # - service-check-containers
+  # - service-config-validate
+  # - service-image-info
+  # - service-ks-register
+  # - service-precheck
+  # - service-stop
+  # - service-uwsgi-config
+  # - skyline
+  # - sysctl
+  # - tacker
+  # - telegraf
+  # - trove
+  # - valkey
+  # - watcher
+  # - zun
+# Add service when it is configured for selinux
