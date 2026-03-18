@@ -7,6 +7,7 @@ prometheus_services:
     image: "{{ prometheus_server_image_full }}"
     volumes: "{{ prometheus_server_default_volumes + prometheus_server_extra_volumes }}"
     dimensions: "{{ prometheus_server_dimensions }}"
+    security_opt: "{{ prometheus_server_security_opt | default([]) }}"
     haproxy:
       prometheus_server:
         enabled: "{{ enable_prometheus_server | bool }}"
