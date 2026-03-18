@@ -64,6 +64,8 @@ nova_cell_services:
     volumes: "{{ nova_compute_default_volumes + nova_compute_extra_volumes + lookup('vars', 'run_default_volumes_' + kolla_container_engine) }}"
     dimensions: "{{ nova_compute_dimensions }}"
     healthcheck: "{{ nova_compute_healthcheck }}"
+    # Adds SELinux tag to container
+    security_opt: "{{ nova_compute_security_opt | default([]) }}"
   nova-compute-ironic:
     container_name: "nova_compute_ironic"
     group: "{{ nova_cell_compute_ironic_group }}"
