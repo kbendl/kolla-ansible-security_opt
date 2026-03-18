@@ -1,0 +1,66 @@
+# ansible/roles/selinux_core/defaults/main/prometheus.yml
+---
+selinux_policies_prometheus:
+  prometheus_server:
+    enabled: "{{ enable_prometheus | default(true) | bool }}"
+    group: "{{ prometheus_group | default('prometheus') }}"
+    description: "Dedicated SELinux domain for Prometheus Server"
+    domain: "kolla_prometheus_t"
+    exec_type: "kolla_prometheus_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type port_t;"
+      - "type node_t;"
+      # Requires both bind (listening on 9090) and connect (scraping targets)
+      - "class tcp_socket { name_bind name_connect node_bind };"
+      - "class file { read open getattr };"
+      - "class dir { search };"
+    allow_rules:
+      # Allow Prometheus to listen for incoming queries (e.g., from Grafana)
+      - "allow kolla_prometheus_t port_t:tcp_socket name_bind;"
+      - "allow kolla_prometheus_t node_t:tcp_socket node_bind;"
+      # Allow Prometheus to initiate outbound connections to scrape endpoints across the cluster
+      - "allow kolla_prometheus_t port_t:tcp_socket name_connect;"
+
+  prometheus_node_exporter:
+    enabled: "{{ enable_prometheus_node_exporter | default(true) | bool }}"
+    group: "{{ prometheus_node_exporter_group | default('prometheus-node-exporter') }}"
+    description: "Dedicated SELinux domain for Prometheus Node Exporter"
+    domain: "kolla_node_exporter_t"
+    exec_type: "kolla_node_exporter_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type port_t;"
+      - "type proc_t;"
+      - "type proc_net_t;"
+      - "type sysfs_t;"
+      - "type fixed_disk_device_t;"
+      - "type cgroup_t;"
+      - "class tcp_socket { name_bind name_connect };"
+      - "class file { read open getattr };"
+      - "class dir { read search getattr };"
+      - "class lnk_file { read getattr };"
+      - "class blk_file { getattr };"
+    allow_rules:
+      # Allow Node Exporter to bind to port 9100
+      - "allow kolla_node_exporter_t port_t:tcp_socket name_bind;"
+
+      # Allow reading system state for metric generation
+      - "allow kolla_node_exporter_t proc_t:file { read open getattr };"
+      - "allow kolla_node_exporter_t proc_t:dir { read search getattr };"
+      - "allow kolla_node_exporter_t proc_t:lnk_file { read getattr };"
+
+      # Allow reading network interface statistics
+      - "allow kolla_node_exporter_t proc_net_t:file { read open getattr };"
+
+      # Allow reading hardware and kernel sensor data
+      - "allow kolla_node_exporter_t sysfs_t:file { read open getattr };"
+      - "allow kolla_node_exporter_t sysfs_t:dir { read search getattr };"
+      - "allow kolla_node_exporter_t sysfs_t:lnk_file { read getattr };"
+
+      # Allow gathering container and resource limit metrics
+      - "allow kolla_node_exporter_t cgroup_t:dir { read search getattr };"
+      - "allow kolla_node_exporter_t cgroup_t:file { read open getattr };"
+
+      # Allow stat gathering on physical block devices (HDDs/SSDs)
+      - "allow kolla_node_exporter_t fixed_disk_device_t:blk_file getattr;"
