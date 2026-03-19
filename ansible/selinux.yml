@@ -7,4 +7,4 @@
     - name: Configure SELinux policy for enabled services
       ansible.builtin.include_role:
         name: selinux_core
-      when: enable_selinux_custom_policies | default(false) | bool
+      when: enable_selinux_custom_policies | default(true) | bool

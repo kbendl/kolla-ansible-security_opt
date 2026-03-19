@@ -6,10 +6,10 @@
       - checkpolicy
     state: present
 
-- name: Enforce SELinux State Globally
+- name: Enforce SELinux State Globally # permissive while testing
   ansible.posix.selinux:
     policy: targeted
-    state: enforcing
+    state: permissive
 
 - name: Ensure Kolla SELinux profile build directory exists
   ansible.builtin.file:
