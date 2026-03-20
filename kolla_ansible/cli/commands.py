@@ -517,3 +517,20 @@ class MigrateContainerEngine(KollaAnsibleMixin, Command):
         playbooks = _choose_playbooks(parsed_args, "migrate-container-engine")
 
         self.run_playbooks(parsed_args, playbooks)
+
+class SetupSelinux(Command):
+    """Configure per-container SELinux policies."""
+    def get_parser(self, prog_name):
+        parser = super().get_parser(prog_name)
+        return parser
+
+    def take_action(self, parsed_args):
+        self.app.LOG.info("Configuring per-container SELinux policies")
+
+        extra_vars = {}
+        extra_vars["kolla_action"] = "setup-selinux"
+
+        playbooks = _choose_playbooks(parsed_args, 'selinux')
+        self.run_playbooks(parsed_args, playbooks, extra_vars=extra_vars)
+
+
