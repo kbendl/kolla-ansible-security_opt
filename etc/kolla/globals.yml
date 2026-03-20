@@ -877,4 +877,4 @@ workaround_ansible_issue_8743: true
 # selinux enablement
 ####################
 # Enables selinux and custom policies
-enable_selinux_custom_policies: true
+# enable_selinux_custom_policies: true
