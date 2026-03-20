@@ -518,19 +518,15 @@ class MigrateContainerEngine(KollaAnsibleMixin, Command):
 
         self.run_playbooks(parsed_args, playbooks)
 
-class SetupSelinux(Command):
+
+class SetupSelinux(KollaAnsibleMixin, Command):
     """Configure per-container SELinux policies."""
+
     def get_parser(self, prog_name):
+        # This super() call is what imports --inventory, --configdir, etc.
         parser = super().get_parser(prog_name)
         return parser
 
     def take_action(self, parsed_args):
-        self.app.LOG.info("Configuring per-container SELinux policies")
-
-        extra_vars = {}
-        extra_vars["kolla_action"] = "setup-selinux"
-
-        playbooks = _choose_playbooks(parsed_args, 'selinux')
-        self.run_playbooks(parsed_args, playbooks, extra_vars=extra_vars)
-
-
+        # Executes the playbook using the parsed Kayobe arguments
+        return self.run_ansible_playbook('selinux.yml', parsed_args)
