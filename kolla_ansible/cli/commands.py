@@ -529,4 +529,12 @@ class SetupSelinux(KollaAnsibleMixin, Command):
 
     def take_action(self, parsed_args):
         # Executes the playbook using the parsed Kayobe arguments
-        return self.run_ansible_playbook('selinux.yml', parsed_args)
+        return self.run_playbook('selinux.yml', parsed_args)
+
+    def run_playbook(self, playbook, parsed_args):
+        """Runs the selinux_core playbooks."""
+        playbooks = [utils.get_data_files_path("ansible", playbook)]
+        kwargs = self._get_verbosity_args()
+        # You might need to pass extra_vars here, depending on the playbook
+        # kwargs['extra_vars'] = {} # Add extra vars if needed
+        return ansible.run_playbooks(parsed_args, playbooks, **kwargs)
