@@ -4,6 +4,8 @@
     name:
       - policycoreutils-python-utils
       - checkpolicy
+      - setroubleshoot-server
+      - setools-console
     state: present
 
 - name: Enforce SELinux State Globally # permissive while testing
