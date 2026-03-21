@@ -22,6 +22,6 @@ domain_auto_trans(container_runtime_t, {{ policy.value.exec_type }}, {{ policy.v
 # ----------------------------------------------------------
 # Allow Rules
 # ----------------------------------------------------------
-{% for rule in policy.value.allow_rules %}
+{% for rule in policy.value.allow_rules | default([]) %}
 {{ rule }}
 {% endfor %}
