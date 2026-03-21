@@ -12,9 +12,9 @@ selinux_services:
   - grafana
   - keystone
   - prometheus
-  # - loadbalancer
+  - loadbalancer
   - mariadb
-  # - memcached
+  - memcached
   - neutron
   - nova
   - opensearch
@@ -22,6 +22,11 @@ selinux_services:
   - placement
   - rabbitmq
   - prometheus
+  - proxysql
+  # - proxysql-config
+  - rabbitmq
+  - reddis
+
   # - aodh
   # - barbican
   # - bifrost
@@ -69,7 +74,6 @@ selinux_services:
   # - ovn-db
   # - ovs-dpdk
   # - prechecks
-  # - proxysql-config
   # - prune-images
   # - service-cert-copy
   # - service-check
