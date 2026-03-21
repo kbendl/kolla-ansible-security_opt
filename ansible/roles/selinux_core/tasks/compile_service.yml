@@ -17,6 +17,14 @@
     - (policy.value.groups | intersect(group_names) | length > 0)
   register: template_status
 
+- name: Debug - Show current_policies
+  ansible.builtin.debug:
+    var: current_policies
+
+- name: Debug - Show group_names
+  ansible.builtin.debug:
+    var: group_names
+
 - name: "Compile SELinux module package (.mod) for {{ current_service }}"
   ansible.builtin.command:
     cmd: "checkmodule -M -m -o {{ kolla_selinux_profile_build_dir }}/kolla_{{ policy.key }}.mod {{ kolla_selinux_profile_build_dir }}/kolla_{{ policy.key }}.te"
