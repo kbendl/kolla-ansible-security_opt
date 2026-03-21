@@ -7,27 +7,30 @@ kolla_selinux_profile_build_dir: "/etc/selinux/kolla_custom_profiles"
 # List of services to iterate through for SELinux policy application
 selinux_services:
   - cinder
+  - fluentd
   - glance
   - grafana
   - keystone
   - prometheus
+  # - loadbalancer
   - mariadb
+  # - memcached
   - neutron
   - nova
+  - opensearch
+  - openbao
+  - placement
   - rabbitmq
+  - prometheus
   # - aodh
   # - barbican
   # - bifrost
   # - designate
-  # - fluentd
   # - hacluster
   # - heat
   # - horizon
   # - ironic
-  # - loadbalancer
   # - octavia
-  # - opensearch
-  # - placement
   # - selinux_core
   # - service-images-pull
   # - service-rabbitmq
@@ -55,7 +58,6 @@ selinux_services:
   # - magnum
   # - manila
   # - masakari
-  # - memcached
   # - mistral
   # - module-load
   # - multipathd
@@ -68,7 +70,6 @@ selinux_services:
   # - ovs-dpdk
   # - prechecks
   # - proxysql-config
-  # - prometheus-node-exporter
   # - prune-images
   # - service-cert-copy
   # - service-check

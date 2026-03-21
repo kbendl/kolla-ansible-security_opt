@@ -3,7 +3,8 @@
 selinux_policies_prometheus:
   prometheus_server:
     enabled: "{{ enable_prometheus | default(true) | bool }}"
-    group: "{{ prometheus_group | default('prometheus') }}"
+    groups:
+      - "controllers"
     description: "Dedicated SELinux domain for Prometheus Server"
     domain: "kolla_prometheus_t"
     exec_type: "kolla_prometheus_exec_t"
@@ -24,7 +25,8 @@ selinux_policies_prometheus:
 
   prometheus_node_exporter:
     enabled: "{{ enable_prometheus_node_exporter | default(true) | bool }}"
-    group: "{{ prometheus_node_exporter_group | default('prometheus-node-exporter') }}"
+    groups:
+      - "all"
     description: "Dedicated SELinux domain for Prometheus Node Exporter"
     domain: "kolla_node_exporter_t"
     exec_type: "kolla_node_exporter_exec_t"
@@ -64,3 +66,36 @@ selinux_policies_prometheus:
 
       # Allow stat gathering on physical block devices (HDDs/SSDs)
       - "allow kolla_node_exporter_t fixed_disk_device_t:blk_file getattr;"
+
+
+# selinux_policies_prometheus:
+#   prometheus_server:
+#     enabled: true
+#     group: control
+#     rules:
+#       - type: allow
+#         source: prometheus_server_t
+#         target: prometheus_data_t
+#         class: dir
+#         perms: read, write, search
+#       - type: allow
+#         source: prometheus_server_t
+#         target: prometheus_data_t
+#         class: file
+#         perms: read, write, create, getattr
+
+# selinux_policies_prometheus_node_exporter:
+#   prometheus_node_exporter:
+#     enabled: true
+#     group: control
+#     rules:
+#       - type: allow
+#         source: prometheus_node_exporter_t
+#         target: node_exporter_data_t
+#         class: dir
+#         perms: read, write, search
+#       - type: allow
+#         source: prometheus_node_exporter_t
+#         target: node_exporter_data_t
+#         class: file
+#         perms: read, write, create, getattr

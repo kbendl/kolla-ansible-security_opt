@@ -2,8 +2,8 @@
 selinux_policies_nova:
   nova_api:
     enabled: "{{ enable_nova | default(true) | bool }}"
-    group: "{{ nova_api_group | default('nova-api') }}"
-    description: "Dedicated SELinux domain for Nova API"
+    groups:
+      - "controllers"
     domain: "kolla_nova_api_t"
     exec_type: "kolla_nova_api_exec_t"
     requires:
@@ -13,24 +13,70 @@ selinux_policies_nova:
     allow_rules:
       - "allow kolla_nova_api_t port_t:tcp_socket { name_bind name_connect };"
 
+  nova_scheduler:
+    enabled: "{{ enable_nova | default(true) | bool }}"
+    groups:
+      - "controllers"
+    domain: "kolla_nova_scheduler_t"
+    exec_type: "kolla_nova_scheduler_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type port_t;"
+      - "class tcp_socket { name_connect };"
+    allow_rules:
+      - "allow kolla_nova_scheduler_t port_t:tcp_socket name_connect;"
+
   nova_compute:
     enabled: "{{ enable_nova_compute | default(true) | bool }}"
-    group: "{{ nova_compute_group | default('compute') }}"
-    description: "Dedicated SELinux domain for Nova Compute"
+    groups:
+      - "compute"
     domain: "kolla_nova_compute_t"
     exec_type: "kolla_nova_compute_exec_t"
     requires:
       - "type container_runtime_t;"
-      - "type sysfs_t;"
-      - "type kvm_device_t;"
-      - "type tun_tap_device_t;"
-      - "class capability { net_admin sys_admin mknod };"
-      - "class file { read open getattr };"
-      - "class chr_file { read write open ioctl getattr };"
-      - "class netif { manage };"
+      - "type virt_var_lib_t;"
+      - "class capability { sys_admin net_admin dac_override };"
     allow_rules:
-      - "allow kolla_nova_compute_t self:capability { net_admin sys_admin mknod };"
-      - "allow kolla_nova_compute_t sysfs_t:file { read open getattr };"
-      - "allow kolla_nova_compute_t kvm_device_t:chr_file { read write open ioctl getattr };"
-      - "allow kolla_nova_compute_t tun_tap_device_t:chr_file { read write open ioctl getattr };"
-      - "allow kolla_nova_compute_t self:netif { manage };"
+      - "allow kolla_nova_compute_t self:capability { sys_admin net_admin dac_override };"
+
+  nova_libvirt:
+    enabled: "{{ enable_nova_compute | default(true) | bool }}"
+    groups:
+      - "compute"
+    domain: "kolla_nova_libvirt_t"
+    exec_type: "kolla_nova_libvirt_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type virt_image_t;"
+      - "class capability { sys_admin sys_ptrace mknod net_admin dac_override ipc_lock };"
+      - "class process { setrlimit };"
+    allow_rules:
+      - "allow kolla_nova_libvirt_t self:capability { sys_admin sys_ptrace mknod net_admin dac_override ipc_lock };"
+      - "allow kolla_nova_libvirt_t self:process setrlimit;"
+
+  # selinux_policies_nova_cell:
+  nova_conductor:
+    enabled: "{{ enable_nova | default(true) | bool }}"
+    groups:
+      - "controllers"
+    domain: "kolla_nova_conductor_t"
+    exec_type: "kolla_nova_conductor_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "class tcp_socket { name_connect };"
+    allow_rules:
+      # Conductor primarily needs outbound connections to MariaDB and RabbitMQ
+      - "allow kolla_nova_conductor_t self:tcp_socket name_connect;"
+
+  nova_novncproxy:
+    enabled: "{{ enable_nova | default(true) | bool }}"
+    groups:
+      - "controllers"
+    domain: "kolla_nova_novnc_t"
+    exec_type: "kolla_nova_novnc_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type port_t;"
+      - "class tcp_socket { name_bind name_connect };"
+    allow_rules:
+      - "allow kolla_nova_novnc_t port_t:tcp_socket { name_bind name_connect };"
