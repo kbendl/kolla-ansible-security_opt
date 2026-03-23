@@ -5,7 +5,8 @@ selinux_policies_prometheus:
     enabled: "{{ enable_prometheus | default(true) | bool }}"
     groups:
       - "controllers"
-    description: "Dedicated SELinux domain for Prometheus Server"
+      - "monitoring"
+    description: "SELinux domain for Prometheus Server"
     domain: "kolla_prometheus_t"
     exec_type: "kolla_prometheus_exec_t"
     requires:
@@ -16,6 +17,7 @@ selinux_policies_prometheus:
       - "class tcp_socket { name_bind name_connect node_bind };"
       - "class file { read open getattr };"
       - "class dir { search };"
+      # - "class process { setrlimit };"
     allow_rules:
       # Allow Prometheus to listen for incoming queries (e.g., from Grafana)
       - "allow kolla_prometheus_t port_t:tcp_socket name_bind;"
@@ -27,7 +29,7 @@ selinux_policies_prometheus:
     enabled: "{{ enable_prometheus_node_exporter | default(true) | bool }}"
     groups:
       - "all"
-    description: "Dedicated SELinux domain for Prometheus Node Exporter"
+    description: "SELinux domain for Prometheus Node Exporter"
     domain: "kolla_node_exporter_t"
     exec_type: "kolla_node_exporter_exec_t"
     requires:
@@ -45,15 +47,15 @@ selinux_policies_prometheus:
       - "class blk_file { getattr };"
     allow_rules:
       # Allow Node Exporter to bind to port 9100
-      - "allow kolla_node_exporter_t port_t:tcp_socket name_bind;"
+      - "allow kolla_node_exporter_t port_t:tcp_socket { name_bind name_connect };"
+
+      # Allow reading network interface statistics
+      - "allow kolla_node_exporter_t proc_net_t:file { read open getattr };"
 
       # Allow reading system state for metric generation
       - "allow kolla_node_exporter_t proc_t:file { read open getattr };"
       - "allow kolla_node_exporter_t proc_t:dir { read search getattr };"
       - "allow kolla_node_exporter_t proc_t:lnk_file { read getattr };"
-
-      # Allow reading network interface statistics
-      - "allow kolla_node_exporter_t proc_net_t:file { read open getattr };"
 
       # Allow reading hardware and kernel sensor data
       - "allow kolla_node_exporter_t sysfs_t:file { read open getattr };"
@@ -67,35 +69,23 @@ selinux_policies_prometheus:
       # Allow stat gathering on physical block devices (HDDs/SSDs)
       - "allow kolla_node_exporter_t fixed_disk_device_t:blk_file getattr;"
 
+    #
+    # ----------------------------------------
+    # Prometheus Alertmanager
+    # ----------------------------------------
+    prometheus_alertmanager:
+      enabled: "{{ enable_prometheus_alertmanager | default(true) | bool }}"
+      groups:
+        - "monitoring"
+        - "controllers"
+      description: "SELinux domain for Prometheus Alertmanager"
+      domain: "kolla_alertmanager_t"
+      exec_type: "kolla_alertmanager_exec_t"
+      requires:
+        - "type container_runtime_t;"
+        - "type port_t;"
+        - "class tcp_socket { name_bind name_connect };"
+      allow_rules:
+        # Needs name_connect to push alerts out to external webhooks, SMTP, Slack, etc.
+        - "allow kolla_alertmanager_t port_t:tcp_socket { name_bind name_connect };"
 
-# selinux_policies_prometheus:
-#   prometheus_server:
-#     enabled: true
-#     group: control
-#     rules:
-#       - type: allow
-#         source: prometheus_server_t
-#         target: prometheus_data_t
-#         class: dir
-#         perms: read, write, search
-#       - type: allow
-#         source: prometheus_server_t
-#         target: prometheus_data_t
-#         class: file
-#         perms: read, write, create, getattr
-
-# selinux_policies_prometheus_node_exporter:
-#   prometheus_node_exporter:
-#     enabled: true
-#     group: control
-#     rules:
-#       - type: allow
-#         source: prometheus_node_exporter_t
-#         target: node_exporter_data_t
-#         class: dir
-#         perms: read, write, search
-#       - type: allow
-#         source: prometheus_node_exporter_t
-#         target: node_exporter_data_t
-#         class: file
-#         perms: read, write, create, getattr
