@@ -1,12 +1,18 @@
-# ansible/roles/selinux_core/defaults/main/prometheus.yml
 ---
+# ==============================================================================
+# TOOL.NET LLC - Infrastructure Security Policies
+# Component: Prometheus Monitoring Stack
+# ==============================================================================
+
 selinux_policies_prometheus:
-  prometheus_server:
+  # Changed key from 'prometheus_server' to 'prometheus' to fix the output filename
+  prometheus:
     enabled: "{{ enable_prometheus | default(true) | bool }}"
+    # Changed 'controllers' to 'control' to match Kolla's internal inventory mapping
     groups:
-      - "controllers"
       - "monitoring"
-    description: "SELinux domain for Prometheus Server"
+      - "control"
+    description: "SELinux domain for Prometheus Time-Series Database"
     domain: "kolla_prometheus_t"
     exec_type: "kolla_prometheus_exec_t"
     requires:
@@ -27,8 +33,14 @@ selinux_policies_prometheus:
 
   prometheus_node_exporter:
     enabled: "{{ enable_prometheus_node_exporter | default(true) | bool }}"
+    # Node exporter runs everywhere, 'compute', 'control', 'network', 'storage'
+    # Kolla uses 'baremetal' or 'common' for all nodes, but let's list the specific targets
     groups:
-      - "all"
+      - "control"
+      - "compute"
+      - "network"
+      - "storage"
+      - "monitoring"
     description: "SELinux domain for Prometheus Node Exporter"
     domain: "kolla_node_exporter_t"
     exec_type: "kolla_node_exporter_exec_t"
@@ -36,56 +48,34 @@ selinux_policies_prometheus:
       - "type container_runtime_t;"
       - "type port_t;"
       - "type proc_t;"
-      - "type proc_net_t;"
       - "type sysfs_t;"
-      - "type fixed_disk_device_t;"
-      - "type cgroup_t;"
       - "class tcp_socket { name_bind name_connect };"
+      - "class capability { dac_read_search sys_ptrace sys_admin };"
+      - "class dir { read getattr search };"
       - "class file { read open getattr };"
-      - "class dir { read search getattr };"
       - "class lnk_file { read getattr };"
-      - "class blk_file { getattr };"
     allow_rules:
-      # Allow Node Exporter to bind to port 9100
       - "allow kolla_node_exporter_t port_t:tcp_socket { name_bind name_connect };"
-
-      # Allow reading network interface statistics
-      - "allow kolla_node_exporter_t proc_net_t:file { read open getattr };"
-
-      # Allow reading system state for metric generation
+      - "allow kolla_node_exporter_t self:capability { dac_read_search sys_ptrace sys_admin };"
+      - "allow kolla_node_exporter_t proc_t:dir { read getattr search };"
       - "allow kolla_node_exporter_t proc_t:file { read open getattr };"
-      - "allow kolla_node_exporter_t proc_t:dir { read search getattr };"
       - "allow kolla_node_exporter_t proc_t:lnk_file { read getattr };"
-
-      # Allow reading hardware and kernel sensor data
+      - "allow kolla_node_exporter_t sysfs_t:dir { read getattr search };"
       - "allow kolla_node_exporter_t sysfs_t:file { read open getattr };"
-      - "allow kolla_node_exporter_t sysfs_t:dir { read search getattr };"
       - "allow kolla_node_exporter_t sysfs_t:lnk_file { read getattr };"
 
-      # Allow gathering container and resource limit metrics
-      - "allow kolla_node_exporter_t cgroup_t:dir { read search getattr };"
-      - "allow kolla_node_exporter_t cgroup_t:file { read open getattr };"
-
-      # Allow stat gathering on physical block devices (HDDs/SSDs)
-      - "allow kolla_node_exporter_t fixed_disk_device_t:blk_file getattr;"
-
-    #
-    # ----------------------------------------
-    # Prometheus Alertmanager
-    # ----------------------------------------
-    prometheus_alertmanager:
-      enabled: "{{ enable_prometheus_alertmanager | default(true) | bool }}"
-      groups:
-        - "monitoring"
-        - "controllers"
-      description: "SELinux domain for Prometheus Alertmanager"
-      domain: "kolla_alertmanager_t"
-      exec_type: "kolla_alertmanager_exec_t"
-      requires:
-        - "type container_runtime_t;"
-        - "type port_t;"
-        - "class tcp_socket { name_bind name_connect };"
-      allow_rules:
-        # Needs name_connect to push alerts out to external webhooks, SMTP, Slack, etc.
-        - "allow kolla_alertmanager_t port_t:tcp_socket { name_bind name_connect };"
-
+  prometheus_alertmanager:
+    enabled: "{{ enable_prometheus_alertmanager | default(true) | bool }}"
+    # Changed 'controllers' to 'control'
+    groups:
+      - "monitoring"
+      - "control"
+    description: "SELinux domain for Prometheus Alertmanager"
+    domain: "kolla_alertmanager_t"
+    exec_type: "kolla_alertmanager_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type port_t;"
+      - "class tcp_socket { name_bind name_connect };"
+    allow_rules:
+      - "allow kolla_alertmanager_t port_t:tcp_socket { name_bind name_connect };"
