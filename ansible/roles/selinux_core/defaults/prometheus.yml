@@ -1,6 +1,6 @@
 ---
 # ==============================================================================
-# TOOL.NET LLC - Infrastructure Security Policies
+# SELinux Security Policies
 # Component: Prometheus Monitoring Stack
 # ==============================================================================
 
@@ -11,6 +11,7 @@ selinux_policies_prometheus:
     # Changed 'controllers' to 'control' to match Kolla's internal inventory mapping
     groups:
       - "monitoring"
+      - "controllers"
       - "control"
     description: "SELinux domain for Prometheus Time-Series Database"
     domain: "kolla_prometheus_t"
@@ -36,8 +37,10 @@ selinux_policies_prometheus:
     # Node exporter runs everywhere, 'compute', 'control', 'network', 'storage'
     # Kolla uses 'baremetal' or 'common' for all nodes, but let's list the specific targets
     groups:
+      - "controllers"
       - "control"
       - "compute"
+      - "baremetal-compute"
       - "network"
       - "storage"
       - "monitoring"
@@ -69,6 +72,7 @@ selinux_policies_prometheus:
     # Changed 'controllers' to 'control'
     groups:
       - "monitoring"
+      - "controllers"
       - "control"
     description: "SELinux domain for Prometheus Alertmanager"
     domain: "kolla_alertmanager_t"
