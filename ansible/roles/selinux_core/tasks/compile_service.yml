@@ -47,7 +47,9 @@
     loop_var: policy
   when:
     - policy.value.enabled | bool
-    - policy.value.groups is defined and (policy.value.groups | intersect(group_names) | length > 0)
+    - policy.value.groups is defined
+    - (policy.value.groups | intersect(group_names) | length > 0)
+    - template_status.results | selectattr('item.key', 'equalto', policy.key) | map(attribute='changed') | first | default(true)
 
 - name: "Apply the built SELinux policies for {{ current_service }}"
   ansible.builtin.command:
@@ -59,5 +61,4 @@
     - policy.value.enabled | bool
     - policy.value.groups is defined
     - (policy.value.groups | intersect(group_names) | length > 0)
-    # Defaults to true so it applies the policy on the very first run
     - template_status.results | selectattr('item.key', 'equalto', policy.key) | map(attribute='changed') | first | default(true)
