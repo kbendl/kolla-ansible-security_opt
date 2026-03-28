@@ -1,29 +1,56 @@
 ---
-- name: Ensure SELinux python dependencies are installed for EL9
-  ansible.builtin.dnf:
-    name:
-      - policycoreutils-python-utils
-      - checkpolicy
-      - setroubleshoot-server
-      - setools-console
-    state: present
 
-- name: Enforce SELinux State Globally # permissive while testing
-  ansible.posix.selinux:
-    policy: targeted
-    state: permissive
+- name: Get current active semodule list
+  ansible.builtin.shell:
+    cmd: semodule --list=full | grep kolla
+  register: semodule_list
+  changed_when: false
+  become: true
 
-- name: Ensure Kolla SELinux profile build directory exists
-  ansible.builtin.file:
-    path: "{{ kolla_selinux_profile_build_dir }}"
-    state: directory
-    mode: '0750'
-    owner: root
-    group: root
-
-- name: Process policies for all enabled services
-  ansible.builtin.include_tasks: compile_service.yml
-  loop: "{{ selinux_services }}"
+- name: Compile SELinux policies
+  include_tasks: compile_service.yml
+  loop: "{{ enabled_selinux_services }}"
   loop_control:
     loop_var: current_service
-  when: vars['enable_' + current_service] | default(false) | bool
+
+- name: Debug selinux_core - List policies to be applied
+  ansible.builtin.debug:
+    msg: "{{ enabled_selinux_services }}"
+    verbosity: 1
+
+- name: Block of secure tasks
+  become: true
+  when:
+    - ansible_os_family == 'RedHat'
+    - ansible_distribution_major_version | int >= 9
+  block:
+    - name: Ensure SELinux python dependencies are installed
+      ansible.builtin.dnf:
+        name:
+          - policycoreutils-python-utils
+          - checkpolicy
+          - setroubleshoot-server
+          - setools-console
+          - selinux-policy-devel
+        state: present
+
+    - name: Enforce SELinux State Globally
+      # permissive while testing
+      ansible.posix.selinux:
+        policy: targeted
+        state: permissive
+
+    - name: Ensure Kolla SELinux profile build directory exists
+      ansible.builtin.file:
+        path: "{{ kolla_selinux_profile_build_dir }}"
+        state: directory
+        mode: '0750'
+        owner: root
+        group: root
+
+    - name: Loop the service_list
+      ansible.builtin.include_tasks: compile_service.yml
+      loop: "{{ enabled_selinux_services }}"
+      loop_control:
+        loop_var: current_service
+      when: vars['enable_' + current_service] | default(false) | bool

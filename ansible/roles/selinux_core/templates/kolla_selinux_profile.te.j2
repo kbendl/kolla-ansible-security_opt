@@ -1,4 +1,4 @@
-module kolla_{{ policy.key }} 1.0;
+policy_module(kolla_{{ policy.key }}, 1.0)
 
 # ==========================================================
 # Kolla Custom SELinux Profile: {{ policy.key }}
@@ -9,19 +9,25 @@ require {
 {% for req in policy.value.requires %}
     {{ req }}
 {% endfor %}
+    class process { transition signal };
 }
 
 # ----------------------------------------------------------
 # Domain Definition & Transition
+# Define the types
 # ----------------------------------------------------------
-type {{ policy.value.domain }}, domain;
-type {{ policy.value.exec_type }}, exec_type, file_type;
+type {{ policy.value.domain }};
+type {{ policy.value.exec_type }};
 
+# Use the standard daemon interfaces
+init_daemon_domain({{ policy.value.domain }}, {{ policy.value.exec_type }})
+
+# Allow the container runtime to transition to our new domain
 domain_auto_trans(container_runtime_t, {{ policy.value.exec_type }}, {{ policy.value.domain }})
 
 # ----------------------------------------------------------
 # Allow Rules
 # ----------------------------------------------------------
 {% for rule in policy.value.allow_rules | default([]) %}
-{{ rule }}
+{{ rule }};
 {% endfor %}
