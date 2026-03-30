@@ -1,13 +1,5 @@
-Here is the updated cinder.yml dictionary utilizing the new groups list architecture.
-
-I have expanded this file to include both the Cinder API and Cinder Volume services to demonstrate how the list intersection perfectly routes the different container policies to their respective Kayobe macro-groups (controllers vs. storage).
-
-The Updated Cinder Dictionary
-Save this as ansible/roles/selinux_core/defaults/main/cinder.yml:
-
-YAML
 ---
-selinux_policies_cinder:
+kolla_selinux_policies_cinder:
   # ----------------------------------------
   # Cinder Control Plane Services
   # ----------------------------------------

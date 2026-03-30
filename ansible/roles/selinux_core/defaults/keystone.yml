@@ -1,5 +1,5 @@
 ---
-selinux_policies_keystone:
+kolla_selinux_policies_keystone:
   keystone:
     enabled: "{{ enable_keystone | default(true) | bool }}"
     groups:

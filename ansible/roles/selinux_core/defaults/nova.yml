@@ -1,5 +1,5 @@
 ---
-selinux_policies_nova:
+kolla_selinux_policies_nova:
   nova_api:
     enabled: "{{ enable_nova | default(true) | bool }}"
     groups:

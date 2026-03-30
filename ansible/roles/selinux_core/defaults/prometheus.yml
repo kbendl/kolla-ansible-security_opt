@@ -1,10 +1,5 @@
 ---
-# ==============================================================================
-# SELinux Security Policies
-# Component: Prometheus Monitoring Stack
-# ==============================================================================
-
-selinux_policies_prometheus:
+kolla_selinux_policies_prometheus:
   # Changed key from 'prometheus_server' to 'prometheus' to fix the output filename
   prometheus:
     enabled: "{{ enable_prometheus | default(true) | bool }}"

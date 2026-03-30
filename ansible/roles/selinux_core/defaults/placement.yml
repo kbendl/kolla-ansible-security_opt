@@ -1,5 +1,5 @@
 ---
-selinux_policies_openbao:
+kolla_selinux_policies_openbao:
   openbao:
     # Adding a fallback to enable_vault in case Kolla is still referencing the legacy variable
     enabled: "{{ enable_openbao | default(enable_vault) | default(false) | bool }}"

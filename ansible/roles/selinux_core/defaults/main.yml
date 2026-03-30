@@ -5,7 +5,9 @@
 kolla_selinux_profile_build_dir: "/etc/selinux/kolla_custom_profiles"
 
 # List of services to iterate through for SELinux policy application
-selinux_services:
+enabled_selinux_services:
+  - grafana
+  - prometheus
 #  - cinder
 #  - fluentd
 #  - glance
@@ -21,9 +23,9 @@ selinux_services:
 #  - openbao
 #  - placement
 #  - rabbitmq
-  - prometheus
+#  - prometheus
 #  - proxysql
-  # - proxysql-config
+#  - proxysql-config
 #  - rabbitmq
 #  - reddis
 

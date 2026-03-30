@@ -1,5 +1,5 @@
 ---
-selinux_policies_neutron:
+kolla_selinux_policies_neutron:
   # ----------------------------------------
   # Neutron Control Plane (API)
   # ----------------------------------------

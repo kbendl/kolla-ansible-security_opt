@@ -1,5 +1,5 @@
 ---
-selinux_policies_proxysql:
+kolla_selinux_policies_proxysql:
   proxysql:
     enabled: "{{ enable_proxysql | default(false) | bool }}"
     groups: 

@@ -38,7 +38,7 @@
     - policy.value.groups is defined and (policy.value.groups | intersect(group_names) | length > 0)
   register: template_status
 
-- name: "Build SELinux policy package/s (.pp) for {{ current_service }} services"
+- name: "Build SELinux .pp file for {{ current_service }} service."
   ansible.builtin.command:
     cmd: "make -f /usr/share/selinux/devel/Makefile kolla_{{ policy.key }}.pp"
     chdir: "{{ kolla_selinux_profile_build_dir }}"

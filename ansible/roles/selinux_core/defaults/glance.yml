@@ -1,5 +1,5 @@
 ---
-selinux_policies_glance:
+kolla_selinux_policies_glance:
   glance_api:
     enabled: "{{ enable_glance | default(true) | bool }}"
     # Glance API typically runs on the controllers
