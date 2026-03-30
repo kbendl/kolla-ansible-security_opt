@@ -1,10 +1,24 @@
 ---
 - name: Apply SELinux policy
-  hosts: all:!localhost
-  gather_facts: false
+  hosts: all
+  gather_facts: true
   become: true
   tasks:
-    - name: Configure SELinux policy for enabled services
-      ansible.builtin.include_role:
-        name: selinux_core
-      when: enable_selinux_custom_policies | default(true) | bool
+    - name: Write all 'kolla_selinux_policies_' variables into a persistent fact
+      set_fact:
+        selinux_core_policies: >-
+          {%- set policy_dict = {} -%}
+          {%- for var_name in query('varnames', '^kolla_selinux_policies_.*') -%}
+            {%- set _ = policy_dict.update({var_name: lookup('vars', var_name)}) -%}
+          {%- endfor -%}
+          {{ policy_dict }}
+
+    - name: Verify the new variable exists
+      debug:
+        var: selinux_core_policies
+
+#    - name: Configure SELinux policy for kolla services
+#      ansible.builtin.include_role:
+#        name: selinux_core
+#      when: enable_selinux_custom_policies | default(true) | bool
+#
