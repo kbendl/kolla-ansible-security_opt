@@ -15,7 +15,7 @@
 - name: "Apply policy set for {{ current_selinux_service }}"
   when: "{{ current_selinux_service }}_selinux_policies is defined"
   block:
-    - name: "View selinux available policy {{ current_service }}_selinux_policies"
+    - name: "View selinux available policy {{ current_selinux_service }}_selinux_policies"
       ansible.builtin.debug:
         msg: "{{ current_selinux_service }}_selinux_policies"
         verbosity: 1
