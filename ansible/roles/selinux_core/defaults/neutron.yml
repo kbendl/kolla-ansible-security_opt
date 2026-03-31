@@ -1,8 +1,14 @@
 ---
+# UNTESTED
+
 kolla_selinux_policies_neutron:
   # ----------------------------------------
+# UNTESTED
+
   # Neutron Control Plane (API)
   # ----------------------------------------
+# UNTESTED
+
   neutron_server:
     enabled: "{{ enable_neutron | default(true) | bool }}"
     #group: "{{ neutron_server_group | default('neutron-server') }}"
@@ -19,8 +25,12 @@ kolla_selinux_policies_neutron:
       - "allow kolla_neutron_server_t port_t:tcp_socket { name_bind name_connect };"
 
   # ----------------------------------------
+# UNTESTED
+
   # Neutron Network Node Agents
   # ----------------------------------------
+# UNTESTED
+
   neutron_dhcp_agent:
     enabled: "{{ enable_neutron_dhcp | default(true) | bool }}"
     groups:
@@ -61,8 +71,12 @@ kolla_selinux_policies_neutron:
       - "allow kolla_neutron_l3_t self:netif manage;"
 
   # ----------------------------------------
+# UNTESTED
+
   # Neutron Compute Node Agents (OVS)
   # ----------------------------------------
+# UNTESTED
+
   neutron_openvswitch_agent:
     enabled: "{{ enable_neutron_openvswitch | default(true) | bool }}"
     # OVS agents must run on BOTH network routing nodes and baremetal compute nodes

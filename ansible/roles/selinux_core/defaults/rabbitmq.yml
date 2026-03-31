@@ -1,4 +1,6 @@
 ---
+# UNTESTED
+
 kolla_selinux_policies_rabbitmq:
   rabbitmq:
     enabled: "{{ enable_rabbitmq | default(true) | bool }}"

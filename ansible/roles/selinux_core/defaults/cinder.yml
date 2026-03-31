@@ -1,8 +1,14 @@
 ---
+# UNTESTED
+
 kolla_selinux_policies_cinder:
   # ----------------------------------------
+# UNTESTED
+
   # Cinder Control Plane Services
   # ----------------------------------------
+# UNTESTED
+
   cinder_api:
     enabled: "{{ enable_cinder | default(true) | bool }}"
     # group: "{{ cinder_volume_group | default('cinder-volume') }}"
@@ -33,8 +39,12 @@ kolla_selinux_policies_cinder:
       - "allow kolla_cinder_scheduler_t port_t:tcp_socket name_connect;"
 
   # ----------------------------------------
+# UNTESTED
+
   # Cinder Storage Node Services
   # ----------------------------------------
+# UNTESTED
+
   cinder_volume:
     enabled: "{{ enable_cinder | default(true) | bool }}"
     groups:
