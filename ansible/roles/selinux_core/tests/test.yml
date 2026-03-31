@@ -1,4 +1,3 @@
-#SPDX-License-Identifier: APACHE-2.0
 ---
 - hosts: localhost
   remote_user: root

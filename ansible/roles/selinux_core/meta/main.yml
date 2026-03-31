@@ -1,4 +1,3 @@
-#SPDX-License-Identifier: APACHE-2.0
 galaxy_info:
   author: Kurt Bendl
   description: Apply selinux policies to OpenStack hosts
