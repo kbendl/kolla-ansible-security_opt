@@ -1,6 +1,6 @@
 ---
 
-- name: Get current active semodule list
+- name: Get current active list of kolla selinux modules
   ansible.builtin.shell:
     cmd: semodule --list=full | grep kolla
   register: semodule_list
@@ -13,9 +13,9 @@
   loop_control:
     loop_var: current_service
 
-- name: Debug selinux_core - List policies to be applied
+- name: Debug selinux_core - List service policies to be applied
   ansible.builtin.debug:
-    msg: "{{ enabled_selinux_services }}"
+    msg: "{{ selinux_core_policies }}"
     verbosity: 1
 
 - name: Block of secure tasks
@@ -34,7 +34,7 @@
           - selinux-policy-devel
         state: present
 
-    - name: Enforce SELinux State Globally
+    - name: Enforce SELinux State
       # permissive while testing
       ansible.posix.selinux:
         policy: targeted
@@ -50,7 +50,7 @@
 
     - name: Loop the service_list
       ansible.builtin.include_tasks: compile_service.yml
-      loop: "{{ enabled_selinux_services }}"
+      loop: "{{ selinux_core_policies }}"
       loop_control:
         loop_var: current_service
       when: vars['enable_' + current_service] | default(false) | bool
