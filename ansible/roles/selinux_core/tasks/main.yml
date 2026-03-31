@@ -1,5 +1,9 @@
 ---
 
+- name: Identify all enabled Kolla services
+  set_fact:
+    enabled_selinux_services: "{{ query('varnames', '^enable_.*') | map('extract', vars) | zip(query('varnames', '^enable_.*')) | selectattr('0', 'equalto', true) | map(attribute='1') | map('regex_replace', '^enable_', '') | list }}"
+
 - name: Get current active list of kolla selinux modules
   ansible.builtin.shell:
     cmd: semodule --list=full | grep kolla
@@ -11,18 +15,15 @@
   include_tasks: compile_service.yml
   loop: "{{ enabled_selinux_services }}"
   loop_control:
-    loop_var: current_service
+    loop_var: current_selinux_service
 
 - name: Debug selinux_core - List service policies to be applied
   ansible.builtin.debug:
     msg: "{{ selinux_core_policies }}"
     verbosity: 1
 
-- name: Block of secure tasks
+- name: Prep selinux tasks
   become: true
-  when:
-    - ansible_os_family == 'RedHat'
-    - ansible_distribution_major_version | int >= 9
   block:
     - name: Ensure SELinux python dependencies are installed
       ansible.builtin.dnf:
@@ -50,7 +51,7 @@
 
     - name: Loop the service_list
       ansible.builtin.include_tasks: compile_service.yml
-      loop: "{{ selinux_core_policies }}"
+      loop: "{{ enabled_selinux_services }}"
       loop_control:
-        loop_var: current_service
-      when: vars['enable_' + current_service] | default(false) | bool
+        loop_var: current_selinux_service
+      when: vars['enable_' + current_selinux_service] | default(false) | bool

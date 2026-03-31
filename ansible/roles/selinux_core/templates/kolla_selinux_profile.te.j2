@@ -16,11 +16,11 @@ require {
 # Domain Definition & Transition
 # Define the types
 # ----------------------------------------------------------
-type {{ policy.value.domain }};
+type {{ selinux_domain_prefix}}_{{ policy.value.domain }};
 type {{ policy.value.exec_type }};
 
 # Use the standard daemon interfaces
-init_daemon_domain({{ policy.value.domain }}, {{ policy.value.exec_type }})
+init_daemon_domain({{ selinux_domain_prefix}}_{{ policy.value.domain }}, {{ policy.value.exec_type }})
 
 # Allow the container runtime to transition to our new domain
 domain_auto_trans(container_runtime_t, {{ policy.value.exec_type }}, {{ policy.value.domain }})
