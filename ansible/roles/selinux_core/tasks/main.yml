@@ -2,56 +2,54 @@
 
 - name: Identify all enabled Kolla services
   set_fact:
-    enabled_selinux_services: "{{ query('varnames', '^enable_.*') | map('extract', vars) | zip(query('varnames', '^enable_.*')) | selectattr('0', 'equalto', true) | map(attribute='1') | map('regex_replace', '^enable_', '') | list }}"
+    enabled_services: "{{ query('varnames', '^enable_.*') | map('extract', vars) | zip(query('varnames', '^enable_.*')) | selectattr('0', 'equalto', true) | map(attribute='1') | map('regex_replace', '^enable_', '') | list }}"
 
-- name: Get current active list of kolla selinux modules
-  ansible.builtin.shell:
-    cmd: semodule --list=full | grep kolla
-  register: semodule_list
-  changed_when: false
-  become: true
+# - name: Get current active list of kolla selinux modules
+#   ansible.builtin.shell:
+#     cmd: semodule --list=full | grep kolla
+#   register: semodule_list
+#   changed_when: false
+#   become: true
 
-- name: Compile SELinux policies
-  include_tasks: compile_service.yml
-  loop: "{{ enabled_selinux_services }}"
-  loop_control:
-    loop_var: current_selinux_service
+#- name: Compile SELinux policies
+#  include_tasks: compile_service.yml
+#  loop: "{{ enabled_selinux_services }}"
+#  loop_control:
+#    loop_var: current_selinux_service
 
-- name: Debug selinux_core - List service policies to be applied
+- name: List selinux_core_policies service policies to be considered
   ansible.builtin.debug:
-    msg: "{{ selinux_core_policies }}"
+    msg: "{{ enabled_services }}"
     verbosity: 1
 
-- name: Prep selinux tasks
-  become: true
-  block:
-    - name: Ensure SELinux python dependencies are installed
-      ansible.builtin.dnf:
-        name:
-          - policycoreutils-python-utils
-          - checkpolicy
-          - setroubleshoot-server
-          - setools-console
-          - selinux-policy-devel
-        state: present
+# - name: Ensure SELinux python dependencies are installed
+#   ansible.builtin.dnf:
+#     name:
+#       - policycoreutils-python-utils
+#       - checkpolicy
+#       - setroubleshoot-server
+#       - setools-console
+#       - selinux-policy-devel
+#     state: present
 
-    - name: Enforce SELinux State
-      # permissive while testing
-      ansible.posix.selinux:
-        policy: targeted
-        state: permissive
+# - name: Enforce SELinux State
+#   # permissive while testing
+#   ansible.posix.selinux:
+#     policy: targeted
+#     state: permissive
 
-    - name: Ensure Kolla SELinux profile build directory exists
-      ansible.builtin.file:
-        path: "{{ kolla_selinux_profile_build_dir }}"
-        state: directory
-        mode: '0750'
-        owner: root
-        group: root
+# - name: Ensure Kolla SELinux profile build directory exists
+#   ansible.builtin.file:
+#     path: "{{ kolla_selinux_profile_build_dir }}"
+#     state: directory
+#     mode: '0750'
+#     owner: root
+#     group: root
 
-    - name: Loop the service_list
-      ansible.builtin.include_tasks: compile_service.yml
-      loop: "{{ enabled_selinux_services }}"
-      loop_control:
-        loop_var: current_selinux_service
-      when: vars['enable_' + current_selinux_service] | default(false) | bool
+- name: Loop the service_list
+  ansible.builtin.include_tasks: compile_service.yml
+  loop: "{{ enabled_services }}"
+  loop_control:
+    loop_var: current_selinux_service
+ #when: vars[current_selinux_service]
+ # when: vars['enable_' + current_selinux_service] | default(false) | bool
