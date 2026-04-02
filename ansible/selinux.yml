@@ -1,11 +1,12 @@
 ---
 - name: Dynamic SELinux Policy Loader - part II
-  hosts: all!localhost
-  gather_facts: false
+  hosts: all
+  gather_facts: true
   vars:
     # Adjust this path if your playbook is not in the root of the kolla-ansible repo
     kolla_base_path: "{{ playbook_dir }}"
     selinux_domain_prefix: "kolla"
+    kolla_selinux_profile_build_dir: "/etc/selinux/kolla_custom_profiles"
 
   tasks:
     - name: Configure SELinux policy for enabled services
