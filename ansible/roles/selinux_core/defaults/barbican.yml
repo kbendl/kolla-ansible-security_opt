@@ -1,0 +1,67 @@
+---
+# ==============================================================================
+# selinux_core Security Policies
+# Component: Barbican Key Manager
+# ==============================================================================
+
+barbican_selinux_policies:
+  # ----------------------------------------
+  # Barbican API
+  # ----------------------------------------
+  barbican_api:
+    enabled: "{{ enable_barbican | default(false) | bool }}"
+    groups:
+      - "controllers"
+      - "control"
+    description: "SELinux domain for Barbican API"
+    domain: "kolla_barbican_api_t"
+    exec_type: "kolla_barbican_api_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type port_t;"
+      - "class tcp_socket { name_bind name_connect };"
+    allow_rules:
+      # API needs to bind to its assigned port and connect back to MariaDB/RabbitMQ
+      - "allow kolla_barbican_api_t port_t:tcp_socket { name_bind name_connect };"
+
+  # ----------------------------------------
+  # Barbican Worker (The Crypto Engine)
+  # ----------------------------------------
+  barbican_worker:
+    enabled: "{{ enable_barbican | default(false) | bool }}"
+    groups:
+      - "controllers"
+      - "control"
+    description: "SELinux domain for Barbican Cryptographic Worker"
+    domain: "kolla_barbican_worker_t"
+    exec_type: "kolla_barbican_worker_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type port_t;"
+      - "class tcp_socket { name_connect };"
+      - "class process { setrlimit };"
+      # Critical capability to lock memory and prevent secrets from writing to swap
+      - "class capability { ipc_lock };"
+    allow_rules:
+      - "allow kolla_barbican_worker_t port_t:tcp_socket name_connect;"
+      - "allow kolla_barbican_worker_t self:process setrlimit;"
+      - "allow kolla_barbican_worker_t self:capability ipc_lock;"
+
+  # ----------------------------------------
+  # Barbican Keystone Listener
+  # ----------------------------------------
+  barbican_keystone_listener:
+    enabled: "{{ enable_barbican | default(false) | bool }}"
+    groups:
+      - "controllers"
+      - "control"
+    description: "SELinux domain for Barbican Keystone Event Listener"
+    domain: "kolla_barbican_keystone_listener_t"
+    exec_type: "kolla_barbican_keystone_listener_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type port_t;"
+      - "class tcp_socket { name_connect };"
+    allow_rules:
+      # Primarily needs to connect out to RabbitMQ to listen for project creation/deletion events
+      - "allow kolla_barbican_keystone_listener_t port_t:tcp_socket name_connect;"

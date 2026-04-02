@@ -1,5 +1,5 @@
 ---
-kolla_selinux_policies_grafana:
+grafana_selinux_policies:
   grafana:
     enabled: "{{ enable_grafana | default(true) | bool }}"
     groups:
