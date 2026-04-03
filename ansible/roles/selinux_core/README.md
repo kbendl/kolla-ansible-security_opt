@@ -3,17 +3,21 @@
 
 ## TODO
 
+- IMPORTANT: Container template needs `security_opt` label applied!
+  - Need to coordinate securiy_opt naming convention for
+    selinux labels.
 - Ask the team for input re: from where the vars for
   each project's `<service_name>_selinux_policies` should come.
-  Currently supports `./defaults/`, and optional vars loaded
-  and given precedence from each individual project/role.
-- Container template needs `security_opt` label.
-- Handle changes in policy. Necessary for updates and overrides.
-  A modification to an existing policy rule routine needs developed
-  if an existing policy must be changed or removed.
+  Currently supports `./defaults/`, and vars loaded
+  from service_role/defaults/selinux.yml
+- Determin how to remove an existing policy. Expect collissions.
   (Note: destroy the existing domain; create new.)
 - Determine "non-service" policy opportunities such as
-  for the Ansible control and seed nodes.
+  services on the Ansible control and seed nodes.
+- Include scripts to compile audit log data for analysis.
+- Ingest audit log AVC into OpenSearch and
+  - Build grafana dasboards to analyze.
+  - AlertManager alerts for labeled policy violations.
 
 ### Completed
 
@@ -59,42 +63,75 @@ To enable or disable the `selinux_core` routines:
 
 - **enable_selinux_core** == <true|false>  # The default is "true".
   - Set to `false` in your site-specific `globals.yml` if your deployment environment is not yet ready to handle SELinux maintainance.
+    For kayobe deploys, set `kolla_enable_selinux_core:` in your environment.
 
 Variables for selinux_core are organized per service, but defined on a per-container basis.
 
-- **kolla_selinux_policies_<service>**: There only needs to be one of these per service, but you can create policy for each individual service-related item if wanted. For example, prometheus had several related services, but you can create one set of policy that includes several selinux policy, ot one policy domain per "enabled_<service>" type.
+- **kolla_<service>_selinux_policies**: There only needs to be one of these per service, but you can create policy for each individual service-related item if wanted. For example, prometheus had several related services, but you can create one set of policy that includes several policies, or policy domain per sesvice or container type. It's already complicated enough, so make big changes at your own peril.
 
-All these could be under a single **prometheus** selinux domain:
+For example, these three containerized services get loaded under a single **prometheus** role, and can be grouped under a similar selinux domain:
 
   - kolla_prometheus
   - kolla_node_exporter
   - kolla_alertmanager
 
-...and each policy will only be attached to the node type defined in the "domains:" var for each.
+An individual policy will only be applied to the node type defined in "groups:".
 
-See `./defaults/example_policy_prometheus.yml` for an example policy format.
+See `./defaults/EXAMPLE_policies_vars.yml` for an example policy format.
+
+Initially, vars come from files loaded from the `selinux_core/defaults/` directory. These can and likely should be the provenance of the individual role maintainers `ansible-kolla/andible/roles/<role name>/defaults/selinux.yml` role defaults dirs. Pullting these in independent selinux.yml files should make ingesting the vars faster and running the plays more memory efficient.
+
+### Customization and updates
 
 
-Initially, var come from files loaded in the `selinux_core/defaults/` directory. These can and likely should be the provenance of the individual module maintainers and should be removed from `./defaults/` when added to the individual roles's vars in the various `ansible-kolla/andible/roles/<role name>/defaults/` role defaults dirs.
+#### Custom policies in globals or inventory
 
-### Customization
+Custom policies can be placed in `kolla/globals.yml` or a Kayobe `environment/inventory/group_vars` or `./host_vars/` file.
 
-Any section can be customized for your deployments by adding site-specific variable overrides. For example, to enable SELinux for a specific service, you would add service-specific variables.
+As an example, to provide a custom policy for grafana, you could add a block similar to this:
+
+```
+grafana_selinux_policies:
+  grafana:
+    enabled: true
+    groups:
+      - "monitoring"
+      - "controllers"
+    description: "Custom SELinux domain for Grafana UI"
+    domain: "my_custom_grafana_t" # This would override the default 'kolla_grafana_t'
+    exec_type: "my_custom_grafana_exec_t"
+    requires:
+      - "type container_runtime_t;"
+      - "type port_t;"
+      - "class tcp_socket { name_bind name_connect };"
+    allow_rules:
+      - "allow my_custom_grafana_t port_t:tcp_socket { name_bind name_connect };"
+
+```
+
+
+#### How to only update update policy for specific services
+
+There are two ways, either via the command line and include the variable, or make a copy of the `./tasks/update_specific_selinux_policies.yml` file and edit the `limit_selinux_services` variable.
+
+Example usage on the command line:
+
+    ansible-playbook -i inventory selinux.yml -e '{"limit_selinux_services": ["prometheus", "grafana"]}'
+
+Any service's `_selinux_policies` can be customized for your deployments by adding site-specific variable overrides. To enable `selinux_core` for a specific service, you would add service-specific variables for your service.
 
 Example var to add to your service's variables might be:
 
     <enabled_selinux_service_name>_selinux_policies:
 
-...using the example policy file noted above as a reference for format.
+...using the [example policy file noted above](./defaults/EXAMPLE_policies_vars.yml) as a reference for format.
 
-To override a default, add a section in your vars to provide the override values. For example:
 
-**TODO: Document how to modify existing policy if an existing policy must be changed or removed.**
+## Dependencies and expectations
 
-## Dependencies
-Expects a
-Tested on Rocky 9.6. YMMV.
-
+- Initial version expects a family of systems based on RedHat and will expect to be able to load a few selinux-related tools for installation and troubleshooting.
+- Tested on Rocky 9.6. YMMV.
+- Security is hard. Expect thing sto break.
 
 License
 -------
