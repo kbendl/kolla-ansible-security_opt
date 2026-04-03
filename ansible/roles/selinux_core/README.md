@@ -19,14 +19,18 @@
   - Build grafana dasboards to analyze.
   - AlertManager alerts for labeled policy violations.
 
-### Completed
-
-- Use kolla_ansible's rendered list of enabled services instead of local ***enabled_services** list.
-
-
 ## Requirements
 
-Currently, services to be considered must be added to **enabled_selinux_services** in `./defaults/main.yml`
+A kolla-ansible role that will provide the ability to add the `--security_opt` flag to a container. The security_opt label must match the pattern `kolla_<container_name>_t`   
+
+For example, in the file `kolla-ansible/ansible/roles/prometheus-node-exporters/defaults/main.yml` under prometheus_service.prometheus-node-exporter, there's a value for the container_name:
+
+    container_name: "prometheus_node_exporter"
+
+The security_opt label attached to the docker command that launches that container would then be: `kolla_prometheus_node_exporter_t` and the corresponding selinux **domain** variable would be `kolla_prometheus_node_exporter_t`.
+
+**IMPORTANT** The domain variable for a container ***must match the security_opt label exactly***, otherwise SELinux audit logs (in audit.log) will not correctly tag AVC denials for the container, and you will find it very difficult to troubleshoot SELinux issues.
+
 
 #### Tested OSs
 -  Rocky Linux 9.5
@@ -83,6 +87,13 @@ Initially, vars come from files loaded from the `selinux_core/defaults/` directo
 
 ### Customization and updates
 
+#### About `security_opt` defaults
+
+When Kolla builds the docker variables, `security_opt` is pulled from each container's entry in <service_name>/defaults/main.yml. If there is a valid array it will be applied identically as it was written for that container. If no security_opt entry exists or evaluates to an empty list, the worker will generate and apply a fallback list containing ['label=type:kolla_<container_name>_t'].
+
+Instead of updating every single container's variable's list, a default security_opt value is applied if a security_opt var doesn't already exist. 
+
+Note: If you must override the default security_opt value, you must provide a complete list of security_opt values, *including* **['label=type:kolla_<container_name>_t']** Handle these at your own risk.
 
 #### Custom policies in globals or inventory
 
