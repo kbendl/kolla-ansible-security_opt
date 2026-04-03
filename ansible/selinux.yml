@@ -1,5 +1,5 @@
 ---
-- name: Dynamic SELinux Policy Loader - part II
+- name: Dynamic SELinux Policy Loader
   hosts: all
   gather_facts: true
   vars:
@@ -7,6 +7,7 @@
     kolla_base_path: "{{ playbook_dir }}"
     selinux_domain_prefix: "kolla"
     kolla_selinux_profile_build_dir: "/etc/selinux/kolla_custom_profiles"
+    # limit_selinux_services
 
   tasks:
     - name: Configure SELinux policy for enabled services
@@ -16,3 +17,6 @@
       - enable_selinux_core | default(false) | bool
       - ansible_os_family == 'RedHat'
       - ansible_distribution_major_version | int >= 9
+
+# Example usage to update selinux roles on only two named services:
+#     ansible-playbook -i inventory selinux.yml -e '{"limit_selinux_services": ["prometheus", "grafana"]}'
