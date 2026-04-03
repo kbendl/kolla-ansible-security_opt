@@ -1,50 +1,4 @@
 ---
-- name: Discover available OpenStack service roles in the repository
-  ansible.builtin.find:
-    paths: "{{ role_path | dirname }}"  # Dynamically points to ansible/roles/
-    file_type: directory
-    recurse: no
-  register: kolla_roles
-  delegate_to: localhost
-  run_once: true
-
-- name: Ingest default variables from all decentralized roles
-  ansible.builtin.include_vars:
-    file: "{{ item.path }}/defaults/selinux.yml"
-  loop: "{{ kolla_roles.files }}"
-  # Failsafe: Only attempt to load the file if it actually exists in that role
-  when: "(item.path ~ '/defaults/selinux.yml') is file"
-  # Optional but recommended: Suppress output to keep your console clean
-  # no_log: true
-
-- name: Check if a local service default file exists
-  ansible.builtin.stat:
-    path: "{{ playbook_dir }}/defaults/{{ current_selinux_service }}.yml"
-  delegate_to: localhost
-  register: selinux_defaults_file
-
-- name: Load service-specific SELinux defaults
-  delegate_to: localhost
-  include_vars:
-    file: "{{ role_path }}/defaults/{{ current_selinux_service }}.yml"
-    name: "{{ current_service }}_selinux_policies"
-  when:
-    - "(current_selinux_service + '_selinux_policies') is not defined"
-    - selinux_default_file.stat.exists
-
-- name: Extract all SELinux policy dictionaries
-  ansible.builtin.set_fact:
-    available_se_policies: "{{ query('varnames', '^.*_selinux_policies$') | map('extract', vars) | list }}"
-
-- name: List available SERVICE_selinux_policies vars
-  ansible.builtin.debug:
-    msg: "{{ available_se_policies }}"
-    verbosity: 1
-
-- name: "View {{ current_selinux_service }}_selinux_policies"
-  ansible.builtin.debug:
-    var: "{{ current_selinux_service }}_selinux_policies"
-
 - name: "Set policy facts for {{ current_selinux_service }}"
   ansible.builtin.set_fact:
     # Safely lookup the variable using the new suffix convention
@@ -55,36 +9,34 @@
     src: "kolla_selinux_profile.te.j2"
     dest: "{{ kolla_selinux_profile_build_dir }}/kolla_{{ policy.key }}.te"
     mode: '0644'
-  loop: "{{ (current_policies.values() | list | first) | dict2items }}"
+  become: true
+  loop: "{{ current_policies | dict2items }}"
   loop_control:
     loop_var: policy
   when:
-    - policy.value.enabled | bool
+    - policy.value.enabled
     - policy.value.groups is defined and (policy.value.groups | intersect(group_names) | length > 0)
   register: template_status
 
-# - name: "Build SELinux .pp file for {{ current_selinux_service }} service."
-#   ansible.builtin.command:
-#     cmd: "make -f /usr/share/selinux/devel/Makefile kolla_{{ policy.key }}.pp"
-#     chdir: "{{ kolla_selinux_profile_build_dir }}"
-#   loop: "{{ (current_policies.values() | list | first) | dict2items }}"
-#   loop_control:
-#     loop_var: policy
-#   when:
-#     - policy.value.enabled | bool
-#     - policy.value.groups is defined
-#     - (policy.value.groups | intersect(group_names) | length > 0)
-#     - template_status.results | selectattr('item.key', 'equalto', policy.key) | map(attribute='changed') | first | default(true)
-#
-# - name: "Apply the built SELinux policies for {{ current_selinux_service }}"
-#   ansible.builtin.command:
-#     cmd: "semodule -i {{ kolla_selinux_profile_build_dir }}/kolla_{{ policy.key }}.pp"
-#   loop: "{{ (current_policies.values() | list | first) | dict2items }}"
-#   loop_control:
-#     loop_var: policy
-#   when:
-#     - policy.value.enabled | bool
-#     - policy.value.groups is defined
-#     - (policy.value.groups | intersect(group_names) | length > 0)
-#     - template_status.results | selectattr('item.key', 'equalto', policy.key) | map(attribute='changed') | first | default(true)
-#
+- name: "Build SELinux .pp file for {{ current_selinux_service }} service."
+  ansible.builtin.command:
+    cmd: "make -f /usr/share/selinux/devel/Makefile kolla_{{ policy_result.policy.key }}.pp"
+    chdir: "{{ kolla_selinux_profile_build_dir }}"
+  become: true
+  loop: "{{ template_status.results | default([]) }}"
+  loop_control:
+    loop_var: policy_result
+    label: "{{ policy_result.policy.key }}"
+  when:
+    - policy_result.changed
+
+- name: "Apply the built SELinux policies for {{ current_selinux_service }}"
+  ansible.builtin.command:
+    cmd: "semodule -i {{ kolla_selinux_profile_build_dir }}/kolla_{{ policy_result.policy.key }}.pp"
+  become: true
+  loop: "{{ template_status.results | default([]) }}"
+  loop_control:
+    loop_var: policy_result
+    label: "{{ policy_result.policy.key }}"
+  when:
+    - policy_result.changed
